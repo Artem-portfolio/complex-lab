@@ -1,0 +1,40 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: iot-service
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: iot-service
+  template:
+    metadata:
+      labels:
+        app: iot-service
+    spec:
+      containers:
+      - name: iot-service
+        image: iot-main-service:v1 # Твій образ
+        ports:
+        - containerPort: 8082
+        env:
+        - name: SPRING_DATASOURCE_URL
+          value: jdbc:postgresql://iot-db:5432/iot_service_db
+        - name: SPRING_DATASOURCE_PASSWORD
+          value: password
+        - name: SPRING_REDIS_HOST
+          value: redis
+        - name: USER_SERVICE_URL # Для Feign
+          value: http://user-service:8081/api/v1/users
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: iot-service
+spec:
+  type: NodePort
+  selector:
+    app: iot-service
+  ports:
+  - port: 8082
+    nodePort: 30082

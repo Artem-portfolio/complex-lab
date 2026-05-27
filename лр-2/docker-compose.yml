@@ -1,0 +1,55 @@
+version: '3.8'
+services:
+  # База даних для користувачів
+  user-db:
+    image: postgres:15-alpine
+    environment:
+      POSTGRES_DB: user_service_db
+      POSTGRES_PASSWORD: password
+      POSTGRES_USER: postgres
+    ports:
+      - "5433:5432"
+
+  # База даних для пристроїв
+  iot-db:
+    image: postgres:15-alpine
+    environment:
+      POSTGRES_DB: iot_service_db
+      POSTGRES_PASSWORD: password
+      POSTGRES_USER: postgres
+    ports:
+      - "5434:5432"
+
+  # Redis для кешування
+  redis:
+    image: redis:alpine
+    ports:
+      - "6379:6379"
+
+  # Мікросервіс Користувачів
+  user-service:
+    build: ./user-service
+    ports:
+      - "8081:8081"
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://user-db:5432/user_service_db
+      SPRING_DATASOURCE_USERNAME: postgres
+      SPRING_DATASOURCE_PASSWORD: password
+    depends_on:
+      - user-db
+
+  # Мікросервіс Пристроїв
+  iot-service:
+    build: ./iot-service
+    ports:
+      - "8082:8082"
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://iot-db:5432/iot_service_db
+      SPRING_DATASOURCE_USERNAME: postgres
+      SPRING_DATASOURCE_PASSWORD: password
+      SPRING_REDIS_HOST: redis
+      # Вказуємо адресу іншого сервісу всередині мережі Docker
+      FEIGN_USER_SERVICE_URL: http://user-service:8081/api/v1/users
+    depends_on:
+      - iot-db
+      - redis
